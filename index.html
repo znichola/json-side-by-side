@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JSON Side-by-Side</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+      background: #f5f6f8;
+      color: #22252a;
+    }
+
+    html { scrollbar-gutter: stable; }
+
+    * { box-sizing: border-box; }
+
+    body { margin: 0; padding: 20px; }
+
+    main { max-width: 1600px; margin: 0 auto; }
+
+    h1 { margin: 0 0 6px; font-size: 1.4rem; }
+
+    .intro { margin: 0 0 16px; color: #5d6470; }
+
+    textarea {
+      width: 100%;
+      min-height: 180px;
+      resize: vertical;
+      border: 1px solid #c9ced6;
+      border-radius: 7px;
+      padding: 12px;
+      background: #fff;
+      color: #20232a;
+      font: 13px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    .controls { display: flex; gap: 10px; align-items: center; margin: 10px 0 16px; }
+
+    button {
+      border: 0;
+      border-radius: 6px;
+      padding: 9px 14px;
+      background: #1f6feb;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover { background: #1857b9; }
+
+    #message { color: #b42318; font-size: .9rem; }
+
+    .comparison {
+      margin-top: 12px;
+      min-width: 100%;
+      border: 1px solid #d4d8df;
+      border-radius: 8px;
+      background: #f5f5f5;
+      min-height: 100px;
+      overflow-x: auto;
+    }
+
+    .comparison-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 14px 0 8px;
+    }
+
+    .breadcrumb {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      color: #69717d;
+      font-size: .85rem;
+    }
+    .breadcrumb[hidden] { display: none; }
+    .breadcrumb button {
+      padding: 0;
+      background: transparent;
+      color: #235ea9;
+      font: inherit;
+      font-weight: 600;
+    }
+    .breadcrumb button:hover { text-decoration: underline; }
+    .breadcrumb .current { color: #404752; font-weight: 650; }
+    .breadcrumb .separator { color: #a0a7b0; }
+
+    .list-actions {
+      margin-left: auto;
+      flex: none;
+    }
+    .list-actions[hidden] { display: none; }
+    .list-actions button {
+      padding: 4px 8px;
+      border: 1px solid #b9c7d8;
+      background: #fff;
+      color: #235ea9;
+      font-size: .8rem;
+    }
+    .list-actions button:hover { background: #eaf2ff; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: max-content repeat(var(--columns), max-content);
+      max-width: fit-content;
+      background-color: white;
+    }
+
+    .cell {
+      min-height: 25px;
+      padding: 3px 8px;
+      border-right: 1px solid #e2e5e9;
+      border-bottom: 1px solid #eceef1;
+      white-space: pre;
+      font: 12px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #2b313a;
+      color: #fff;
+      border-color: #4e5662;
+      font-weight: 700;
+    }
+
+    .field { color: #404752; background: #fafbfc; font-weight: 600; }
+    .field-column {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      box-shadow: 2px 0 3px rgb(31 35 40 / 8%);
+    }
+    .header.field-column { z-index: 3; }
+    .depth-1 { padding-left: 24px; }
+    .depth-2 { padding-left: 40px; }
+    .depth-3 { padding-left: 56px; }
+    .depth-4 { padding-left: 72px; }
+    .depth-5 { padding-left: 88px; }
+
+    .same { color: #9aa1aa; }
+    .different { color: #20242a; }
+    .section { color: #252b33; }
+    .empty { color: transparent; }
+    .toggle-row {
+      cursor: pointer;
+    }
+    .toggle-row.row-hover { background-color: #f0f5ff; }
+    .toggle-control {
+      cursor: pointer;
+      text-decoration: underline dotted transparent;
+      text-underline-offset: 3px;
+    }
+    .toggle-control:hover { text-decoration-color: currentColor; }
+    .toggle-control:focus-visible {
+      outline: 2px solid #1f6feb;
+      outline-offset: -2px;
+    }
+    .compare-list {
+      margin-left: 7px;
+      padding: 1px 5px;
+      border: 1px solid #b9c7d8;
+      border-radius: 4px;
+      background: #fff;
+      color: #235ea9;
+      font: 11px/1.3 ui-sans-serif, system-ui, sans-serif;
+      font-weight: 650;
+      vertical-align: 1px;
+    }
+    .compare-list:hover { background: #eaf2ff; }
+
+    .hint {
+      margin: 12px 0 0;
+      color: #69717d;
+      font-size: .85rem;
+    }
+
+    details {
+      margin-top: 18px;
+      border: 1px solid #d4d8df;
+      border-radius: 8px;
+      background: #fff;
+      color: #444b55;
+      font-size: .88rem;
+    }
+
+    summary {
+      position: relative;
+      padding: 10px 12px;
+      color: #252b33;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    #input-panel { margin-top: 12px; }
+    .input-content { padding: 0 12px 12px; }
+    #paste-from-clipboard {
+      position: absolute;
+      top: 7px;
+      right: 12px;
+      padding: 3px 7px;
+      border: 1px solid #b9c7d8;
+      background: #fff;
+      color: #235ea9;
+      font: .8rem/1.3 ui-sans-serif, system-ui, sans-serif;
+    }
+    #paste-from-clipboard:hover { background: #eaf2ff; }
+
+    .about-content {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 8px 16px;
+      margin: 0;
+      padding: 2px 12px 14px;
+    }
+
+    .about-content dt { color: #69717d; }
+    .about-content dd { margin: 0; }
+    .about-content code {
+      white-space: pre-wrap;
+      color: #343a43;
+      font: .86rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    .follow-ups {
+      grid-column: 2;
+      display: grid;
+      gap: 6px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>JSON Side-by-Side</h1>
+    <p class="intro">Paste a JSON array, object, or Base64-encoded JSON to compare values in aligned columns, navigate nested lists, and deduplicate repeated entries. Missing values remain blank.</p>
+    <details id="input-panel" open>
+      <summary>
+        <span>JSON input</span>
+        <button id="paste-from-clipboard" type="button">Paste from clipboard</button>
+      </summary>
+      <div class="input-content">
+        <label for="json-input">JSON, object literal, or Base64 input</label>
+        <textarea id="json-input" spellcheck="false" placeholder='[{"name":"Ada","details":{"team":"Platform"}},{"name":"Grace","details":{"role":"Engineer"}}]'></textarea>
+        <div class="controls">
+          <button id="compare" type="button">Compare JSON</button>
+          <span id="message" role="alert"></span>
+        </div>
+      </div>
+    </details>
+    <div class="comparison-toolbar">
+      <nav id="breadcrumb" class="breadcrumb" aria-label="Comparison path" hidden></nav>
+      <div id="list-actions" class="list-actions" hidden>
+        <button id="deduplicate" type="button">Deduplicate entries</button>
+      </div>
+    </div>
+    <section class="comparison" aria-label="JSON comparison">
+      <div id="output"></div>
+    </section>
+    <p class="hint">Use Compare list in the field column to make that property’s array elements the active comparison root. Grey values are identical in every item; matching values share a color, including objects/arrays.</p>
+    <details>
+      <summary>About this page</summary>
+      <dl class="about-content">
+        <dt>Purpose</dt>
+        <dd>A standalone visual comparison tool for JSON objects.</dd>
+        <dt>Input</dt>
+        <dd>Accepts JSON, Base64-encoded JSON, and simple JavaScript or TypeScript object/array literals. Base64 is decoded as UTF-8 only when direct parsing fails.</dd>
+        <dt>Exploring data</dt>
+        <dd>Click a field containing an object or array to expand or collapse it. Select Compare list beside an array field to make its elements the active comparison root, then use the breadcrumb to return.</dd>
+        <dt>Nested lists</dt>
+        <dd>When a list appears inside another list, Compare list flatmaps the nested-list elements from every parent item into one comparison. This lets corresponding nested data be compared together instead of one parent item at a time.</dd>
+        <dt>Repeated entries</dt>
+        <dd>When the active list contains structurally identical entries, Deduplicate entries temporarily shows one column per unique entry and its repeat count.</dd>
+        <dt>Created</dt>
+        <dd>29 July 2026</dd>
+        <dt>Model</dt>
+        <dd>GPT-5.6 Terra</dd>
+        <dt>Original brief</dt>
+        <dd><code>i want you to make a display for me, an html page that will takes all objects in the json list, and place them next to one another, alligningg the fields of the objects and the sub fields of contained objects. If lines don't allign then there should be a white space, simmilar to a git diff. The standalone webpage should take as input a copypasted json object and produce the comparison. have it horivontally scroll so all list elements can be rendered. no need to color diffs, if a line is the same in all objects then leave it a lighter grey, the lines that differ should be full saturation</code></dd>
+        <dt>Evolution</dt>
+        <dd class="follow-ups">
+          <code>Subsequent collaboration focused on compact, readable content-sized columns; a single-page scrolling experience; row-level value grouping; collapsible object and array subtrees; a fixed field column; JavaScript-literal input support; and tab-scoped input restoration. Nested-list navigation, property-access breadcrumbs, and aggregate comparison across parent-array elements were added for deeper JSON exploration.</code>
+          <code>Manual styling refinements were added throughout: typography, spacing, hierarchy, hover feedback, disclosure markers, and the muted treatment for values shared by every item.</code>
+        </dd>
+      </dl>
+    </details>
+  </main>
+
+  <script>
+    const input = document.querySelector("#json-input");
+    const inputPanel = document.querySelector("#input-panel");
+    const output = document.querySelector("#output");
+    const message = document.querySelector("#message");
+    const pasteFromClipboard = document.querySelector("#paste-from-clipboard");
+    const breadcrumb = document.querySelector("#breadcrumb");
+    const listActions = document.querySelector("#list-actions");
+    const deduplicateButton = document.querySelector("#deduplicate");
+    const collapsedNodes = new Set();
+    const storageKey = "json-side-by-side-input";
+    let activeComparison;
+    const valueColors = [
+      "#0b69b7", "#b42318", "#087443", "#7a3e9d", "#a04b00",
+      "#007c91", "#9b2335", "#39721e", "#5c4b9a", "#a3276b",
+      "#38658a", "#855d00", "#197c6d", "#914c36", "#546c24",
+      "#315e97", "#9c3d68", "#4d6e83", "#7950a3", "#a44918"
+    ];
+
+    function valueType(value) {
+      if (Array.isArray(value)) return "array";
+      if (value !== null && typeof value === "object") return "object";
+      return "value";
+    }
+
+    function makeTree(items) {
+      const root = { id: "", children: new Map(), values: items };
+      if (!items.some(value => value !== null && typeof value === "object")) {
+        root.children.set("value", {
+          id: "/value",
+          key: "value",
+          values: items,
+          children: new Map()
+        });
+        return root;
+      }
+
+      function add(node, values) {
+        const keys = [];
+        const known = new Set();
+        for (const value of values) {
+          if (value === null || typeof value !== "object") continue;
+          const source = Array.isArray(value)
+            ? Array.from({ length: value.length }, (_, index) => `[${index}]`)
+            : Object.keys(value);
+          for (const key of source) {
+            if (!known.has(key)) {
+              known.add(key);
+              keys.push(key);
+            }
+          }
+        }
+
+        for (const key of keys) {
+          const childValues = values.map(value => {
+            if (value === null || typeof value !== "object") return undefined;
+            return Array.isArray(value) ? value[Number(key.slice(1, -1))] : value[key];
+          });
+          const child = {
+            id: `${node.id}/${encodeURIComponent(key)}`,
+            key,
+            values: childValues,
+            children: new Map(),
+            arrayContext: /^\[\d+\]$/.test(key)
+              ? values.flatMap(value => Array.isArray(value) ? value : [])
+              : undefined,
+            aggregateListItems: node.arrayContext
+              ? node.arrayContext.flatMap(item => Array.isArray(item?.[key]) ? item[key] : [])
+              : undefined
+          };
+          node.children.set(key, child);
+          if (childValues.some(value => value !== null && typeof value === "object")) add(child, childValues);
+        }
+      }
+
+      add(root, items);
+      return root;
+    }
+
+    function displayValue(value, collapsed = false) {
+      if (value === undefined) return "";
+      const type = valueType(value);
+      const disclosure = collapsed ? "▸ " : "▾ ";
+      if (type === "object") return Object.keys(value).length === 0 ? "{}" : `${disclosure}{…}`;
+      if (type === "array") return `${disclosure}[${value.length}]`;
+      return JSON.stringify(value);
+    }
+
+    function stableSerialize(value) {
+      if (value === null || typeof value !== "object") return JSON.stringify(value);
+      if (Array.isArray(value)) return `[${value.map(stableSerialize).join(",")}]`;
+      return `{${Object.keys(value).sort().map(key => (
+        `${JSON.stringify(key)}:${stableSerialize(value[key])}`
+      )).join(",")}}`;
+    }
+
+    function analyzeValues(values) {
+      const groups = new Map();
+      const serializedValues = values.map(value => {
+        if (value === undefined) return undefined;
+        return stableSerialize(value);
+      });
+      const groupIndexes = serializedValues.map(key => {
+        if (key === undefined) return undefined;
+        if (!groups.has(key)) groups.set(key, groups.size);
+        return groups.get(key);
+      });
+      return {
+        allMatch: !serializedValues.includes(undefined)
+          && serializedValues.every(key => key === serializedValues[0]),
+        groupIndexes
+      };
+    }
+
+    function deduplicateItems(items) {
+      const entries = new Map();
+      for (const item of items) {
+        const key = stableSerialize(item);
+        const entry = entries.get(key);
+        if (entry) entry.count += 1;
+        else entries.set(key, { item, count: 1 });
+      }
+      const uniqueEntries = [...entries.values()];
+      return {
+        items: uniqueEntries.map(entry => entry.item),
+        counts: uniqueEntries.map(entry => entry.count),
+        hasDuplicates: uniqueEntries.length < items.length
+      };
+    }
+
+    function appendCell(parent, text, className, color) {
+      const cell = document.createElement("div");
+      cell.className = `cell ${className}`;
+      cell.textContent = text || " ";
+      if (color) cell.style.color = color;
+      parent.append(cell);
+      return cell;
+    }
+
+    function makeRowToggle(cell, nodeId, label, isControl) {
+      cell.classList.add("toggle-row");
+      cell.dataset.nodeId = nodeId;
+      if (!isControl) return;
+      cell.classList.add("toggle-control");
+      cell.setAttribute("role", "button");
+      cell.setAttribute("tabindex", "0");
+      cell.setAttribute("aria-expanded", String(!collapsedNodes.has(nodeId)));
+      cell.setAttribute("aria-label", `${collapsedNodes.has(nodeId) ? "Expand" : "Collapse"} ${label}`);
+    }
+
+    function renderBreadcrumb() {
+      breadcrumb.replaceChildren();
+      const crumbs = activeComparison?.breadcrumbs ?? [];
+      breadcrumb.hidden = crumbs.length < 2;
+      crumbs.forEach((entry, index) => {
+        if (index > 0 && !entry.label.startsWith("[")) {
+          const separator = document.createElement("span");
+          separator.className = "separator";
+          separator.textContent = ".";
+          breadcrumb.append(separator);
+        }
+        if (index === crumbs.length - 1 || !entry.items) {
+          const current = document.createElement("span");
+          current.className = index === crumbs.length - 1 ? "current" : "";
+          current.textContent = entry.label;
+          breadcrumb.append(current);
+          return;
+        }
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.breadcrumbIndex = index;
+        button.textContent = entry.label;
+        breadcrumb.append(button);
+      });
+    }
+
+    function selectList(items, breadcrumbs) {
+      activeComparison = {
+        items,
+        breadcrumbs,
+        standaloneObject: false,
+        isList: true,
+        deduplicated: false
+      };
+      collapsedNodes.clear();
+      render(true);
+    }
+
+    function collapseAllContainers(node) {
+      for (const child of node.children.values()) {
+        if (child.children.size > 0) {
+          collapsedNodes.add(child.id);
+          collapseAllContainers(child);
+        }
+      }
+    }
+
+    function render(collapseAll = false) {
+      const { items, standaloneObject, isList, deduplicated } = activeComparison;
+      const deduplication = deduplicateItems(items);
+      const displayItems = deduplicated ? deduplication.items : items;
+      const tree = makeTree(displayItems);
+      if (collapseAll) {
+        collapsedNodes.clear();
+        collapseAllContainers(tree);
+      }
+      const grid = document.createElement("div");
+      grid.className = "grid";
+      grid.style.setProperty("--columns", displayItems.length);
+
+      appendCell(grid, "field", "header field-column");
+      displayItems.forEach((_, index) => appendCell(
+        grid,
+        standaloneObject ? "object" : `item ${index + 1}${deduplicated ? ` (${deduplication.counts[index]}x)` : ""}`,
+        "header"
+      ));
+
+      function addRows(node, depth, breadcrumbs) {
+        for (const child of node.children.values()) {
+          const types = child.values.filter(value => value !== undefined).map(valueType);
+          const isContainer = types.some(type => type !== "value");
+          const label = child.key;
+          const isExpandable = child.children.size > 0;
+          const collapsed = isExpandable && collapsedNodes.has(child.id);
+          const listItems = child.values.flatMap(value => Array.isArray(value) ? value : []);
+          const comparisonItems = child.aggregateListItems?.length > 0
+            ? child.aggregateListItems
+            : listItems;
+          const isArrayProperty = child.values.some(Array.isArray);
+          const pathWithoutArrayIndex = child.aggregateListItems?.length > 0
+            && /^\[\d+\]$/.test(breadcrumbs.at(-1)?.label ?? "")
+            ? breadcrumbs.slice(0, -1)
+            : breadcrumbs;
+          const childBreadcrumbs = pathWithoutArrayIndex.concat({
+            label: isArrayProperty ? `${label}[]` : label,
+            items: comparisonItems.length > 0 ? comparisonItems : undefined
+          });
+          const field = appendCell(
+            grid,
+            `${isExpandable ? (collapsed ? "▸ " : "▾ ") : ""}${label}`,
+            `field field-column depth-${Math.min(depth, 5)}${isContainer ? " section" : ""}`
+          );
+          if (isExpandable) makeRowToggle(field, child.id, label, true);
+          if (comparisonItems.length > 0) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "compare-list";
+            button.textContent = "Compare list";
+            button.setAttribute("aria-label", `Compare elements of ${label}`);
+            button.addEventListener("click", event => {
+              event.stopPropagation();
+              selectList(comparisonItems, childBreadcrumbs);
+            });
+            field.append(" ", button);
+          }
+
+          const { allMatch, groupIndexes } = analyzeValues(child.values);
+          for (const [index, value] of child.values.entries()) {
+            const state = value === undefined ? "empty" : allMatch ? "same" : "different";
+            const color = !allMatch && groupIndexes[index] < valueColors.length
+              ? valueColors[groupIndexes[index]]
+              : undefined;
+            const cell = appendCell(grid, displayValue(value, collapsed), state, color);
+            if (isExpandable) makeRowToggle(cell, child.id, label, false);
+          }
+          if (!collapsed) addRows(child, depth + 1, childBreadcrumbs);
+        }
+      }
+
+      addRows(tree, 0, activeComparison?.breadcrumbs ?? []);
+      output.replaceChildren(grid);
+      renderBreadcrumb();
+      listActions.hidden = !isList || !deduplication.hasDuplicates;
+      deduplicateButton.textContent = deduplicated ? "Show all entries" : "Deduplicate entries";
+    }
+
+    function parseJsonOrLiteral(source) {
+      try {
+        return JSON.parse(source);
+      } catch {
+        const expression = source.trim()
+          .replace(/^export\s+default\s+/, "")
+          .replace(/^(?:const|let|var)\s+\w+(?:\s*:\s*[^=]+)?\s*=\s*/, "")
+          .replace(/;\s*$/, "")
+          .replace(/\s+(?:as\s+const|satisfies\s+[\w<>{}\[\]|&,. ]+)$/, "");
+        try {
+          // This fallback supports pasted JavaScript object or array literals.
+          return JSON.parse(JSON.stringify(Function(`"use strict"; return (${expression});`)()));
+        } catch {
+          throw new Error("Invalid JSON or JavaScript object/array literal.");
+        }
+      }
+    }
+
+    function decodeBase64(source) {
+      const normalized = source.trim().replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+      if (!normalized || !/^[A-Za-z0-9+/]*={0,2}$/.test(normalized)) {
+        throw new Error("Invalid Base64 input.");
+      }
+
+      const padding = "=".repeat((4 - normalized.length % 4) % 4);
+      const binary = atob(normalized + padding);
+      const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+      return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    }
+
+    function parseInput(source) {
+      try {
+        return parseJsonOrLiteral(source);
+      } catch {
+        try {
+          return parseJsonOrLiteral(decodeBase64(source));
+        } catch {
+          throw new Error("Enter valid JSON, a JavaScript object/array literal, or Base64-encoded JSON.");
+        }
+      }
+    }
+
+    function compare(collapseInput = false, preserveCollapsed = false) {
+      message.textContent = "";
+      try {
+        const parsed = parseInput(input.value);
+        const items = Array.isArray(parsed) ? parsed : [parsed];
+        if (items.length === 0) throw new Error("The JSON array is empty.");
+        sessionStorage.setItem(storageKey, input.value);
+        activeComparison = {
+          items,
+          standaloneObject: parsed !== null && typeof parsed === "object" && !Array.isArray(parsed),
+          breadcrumbs: [{
+            label: "JSON",
+            items,
+            standaloneObject: parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
+          }]
+        };
+        activeComparison.isList = Array.isArray(parsed);
+        activeComparison.deduplicated = false;
+        render(!preserveCollapsed);
+        if (collapseInput) inputPanel.open = false;
+      } catch (error) {
+        output.replaceChildren();
+        breadcrumb.replaceChildren();
+        breadcrumb.hidden = true;
+        listActions.hidden = true;
+        collapsedNodes.clear();
+        activeComparison = undefined;
+        message.textContent = error.message;
+      }
+    }
+
+    document.querySelector("#compare").addEventListener("click", compare);
+    pasteFromClipboard.addEventListener("click", async event => {
+      event.preventDefault();
+      event.stopPropagation();
+      message.textContent = "";
+      try {
+        if (!navigator.clipboard?.readText) {
+          throw new Error("Clipboard access is unavailable in this browser context.");
+        }
+        input.value = await navigator.clipboard.readText();
+        sessionStorage.setItem(storageKey, input.value);
+        compare(true);
+      } catch (error) {
+        inputPanel.open = true;
+        message.textContent = error.message || "Could not read the clipboard.";
+      }
+    });
+    deduplicateButton.addEventListener("click", () => {
+      activeComparison.deduplicated = !activeComparison.deduplicated;
+      collapsedNodes.clear();
+      render(true);
+    });
+    function toggleNode(target) {
+      const { nodeId } = target.dataset;
+      if (collapsedNodes.has(nodeId)) collapsedNodes.delete(nodeId);
+      else collapsedNodes.add(nodeId);
+      render(false);
+    }
+
+    output.addEventListener("click", event => {
+      const target = event.target.closest(".toggle-row");
+      if (target) toggleNode(target);
+    });
+    output.addEventListener("keydown", event => {
+      if ((event.key === "Enter" || event.key === " ") && event.target.matches(".toggle-control")) {
+        event.preventDefault();
+        toggleNode(event.target);
+      }
+    });
+    output.addEventListener("mouseover", event => {
+      const target = event.target.closest(".toggle-row");
+      if (!target) return;
+      output.querySelectorAll(`[data-node-id="${CSS.escape(target.dataset.nodeId)}"]`)
+        .forEach(cell => cell.classList.add("row-hover"));
+    });
+    output.addEventListener("mouseout", event => {
+      const target = event.target.closest(".toggle-row");
+      if (!target || target.contains(event.relatedTarget)) return;
+      output.querySelectorAll(`[data-node-id="${CSS.escape(target.dataset.nodeId)}"]`)
+        .forEach(cell => cell.classList.remove("row-hover"));
+    });
+    input.addEventListener("paste", () => {
+      requestAnimationFrame(() => compare(true));
+    });
+    input.addEventListener("keydown", event => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") compare();
+    });
+    input.addEventListener("input", () => {
+      sessionStorage.setItem(storageKey, input.value);
+    });
+    breadcrumb.addEventListener("click", event => {
+      const button = event.target.closest("[data-breadcrumb-index]");
+      if (!button) return;
+      const index = Number(button.dataset.breadcrumbIndex);
+      const crumbs = activeComparison.breadcrumbs.slice(0, index + 1);
+      const target = crumbs.at(-1);
+      activeComparison = {
+        items: target.items,
+        breadcrumbs: crumbs,
+        standaloneObject: target.standaloneObject === true,
+        isList: Array.isArray(target.items),
+        deduplicated: false
+      };
+      collapsedNodes.clear();
+      render(true);
+    });
+
+    const savedInput = sessionStorage.getItem(storageKey);
+    if (savedInput) {
+      input.value = savedInput;
+      compare(true);
+    }
+  </script>
+</body>
