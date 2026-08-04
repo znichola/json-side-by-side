@@ -1,5 +1,7 @@
 # json-side-by-side
 
+Deployed on [znichola.github.io/json-side-by-side](https://znichola.github.io/json-side-by-side/)
+
 Inspect a `json` object, compare all element of a list at once in a table, flatmap nested objects in lists
 
 ## Input
